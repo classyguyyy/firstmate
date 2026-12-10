@@ -1,0 +1,75 @@
+
+########## CASE 1: stale row: pending record unannotated, then acknowledged -> resolved, row stays durable and acknowledgeable
+--- drain #1 (record still pending) ---
+1796936068	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.PBmdON/c1.Cbm6ev/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+PASS: still-pending record presented with no resolved annotation
+--- drain #2 (record acknowledged into handled/) ---
+1796936068	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.PBmdON/c1.Cbm6ev/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+FAIL: acknowledged record's row was not annotated
+PASS: annotated row left in the durable queue (not dropped by the read path)
+--- printed acknowledgement boundary: --ack-through 1 --recovery-generation 289417.1796936068.BGYpZH ---
+--- drain #3 (ack through the annotated row) ---
+[rc=0]
+PASS: acknowledging the annotated row succeeded
+PASS: annotated row consumed by its own boundary
+--- queue after ack: 0 bytes ---
+
+########## CASE 2: stale row: lane cleaned up (inbox dir gone) -> annotated, left durable
+1796936069	1	stale	sess:fm-gone	stale: sess:fm-gone (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.PBmdON/c2.PIrOTY/state/gone.inbox/003.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+FAIL: cleaned-up lane's row not annotated
+PASS: row left durable
+
+########## CASE 3: stale row: record no longer pending while its inbox remains -> annotated
+1796936069	1	stale	sess:fm-t2	stale: sess:fm-t2 (unread firstmate instruction: /tmp/fm-live-root.PBmdON/c3.vsBCfO/state/t2.inbox/001.msg still unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker)
+[rc=0]
+FAIL: absent-record annotation missing
+
+########## CASE 4: home path with a space (inbox-first busy shape): pending NOT annotated resolved, acknowledged IS
+--- drain #1 pending, state dir = /tmp/fm-live-root.PBmdON/spaced home dir/state ---
+1796936069	1	stale	sess:fm-t1	stale: sess:fm-t1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.PBmdON/spaced home dir/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.PBmdON/spaced home dir/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+[rc=0]
+PASS: spaced home, pending record: no resolved annotation
+--- drain #2 acknowledged ---
+1796936069	1	stale	sess:fm-t1	stale: sess:fm-t1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.PBmdON/spaced home dir/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.PBmdON/spaced home dir/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+[rc=0]
+FAIL: spaced home, acknowledged record: NOT annotated
+
+########## CASE 5: stale rows naming the inbox directory before the record (busy/ring/retry reasons) are reconciled
+--- drain #1 pending (3 inbox-first rows) ---
+1796936069	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+1796936069	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.ring-state cannot be written while /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory)
+1796936069	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory)
+[rc=0]
+PASS: inbox-first rows, pending record: no resolved annotation
+--- drain #2 acknowledged ---
+1796936069	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+1796936069	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.ring-state cannot be written while /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory)
+1796936069	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-live-root.PBmdON/c5.KUIHO5/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory)
+[rc=0]
+--- resolved annotations on 3 inbox-first rows: 0 ---
+FAIL: inbox-first shapes reconciled 0 of 3
+
+########## CASE 6: adversarial scope: a non-stale (check) row naming an acknowledged record is NOT annotated, and a stale row naming no record is unchanged
+1796936070	1	check	sess:fm-check	check: sess:fm-check (steering-inbox audit: /tmp/fm-live-root.PBmdON/c6.jgW7fc/state/t1.inbox/005.msg already acknowledged; nothing to do)
+1796936070	2	stale	sess:fm-norec	stale: sess:fm-norec (unread firstmate instruction: worker pane went idle with a steer pending; inspect the worker)
+[rc=0]
+PASS: check row still presented
+PASS: recordless stale row still presented
+PASS: no annotation outside the stale-with-record scope
+
+########## CASE 7: repeated drains: exactly one resolved annotation, stored row byte-identical to what the producer queued
+--- drain #1 ---
+1796936070	1	stale	sess:fm-t7	stale: sess:fm-t7 (unread firstmate instruction: /tmp/fm-live-root.PBmdON/c7.YB2myV/state/t1.inbox/007.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+FAIL: first presentation carried 0 annotations
+--- drain #2 (same row re-presented) ---
+1796936070	1	stale	sess:fm-t7	stale: sess:fm-t7 (unread firstmate instruction: /tmp/fm-live-root.PBmdON/c7.YB2myV/state/t1.inbox/007.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+FAIL: annotation stacked across drains (0)
+PASS: durable queue row unchanged by presentation
+PASS: no annotation persisted in .wake-queue
+
+===== 7 cases driven, 7 failed assertions =====

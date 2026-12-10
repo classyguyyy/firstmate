@@ -1,0 +1,75 @@
+
+########## CASE 1: stale row: pending record unannotated, then acknowledged -> resolved, row stays durable and acknowledgeable
+--- drain #1 (record still pending) ---
+1796936025	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.hf2i7D/c1.vhaDpe/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+[rc=0]
+PASS: still-pending record presented with no resolved annotation
+--- drain #2 (record acknowledged into handled/) ---
+1796936025	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.hf2i7D/c1.vhaDpe/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+[rc=0]
+PASS: acknowledged record's frozen row annotated resolved
+PASS: annotated row left in the durable queue (not dropped by the read path)
+--- printed acknowledgement boundary: --ack-through 1 --recovery-generation 282018.1796936025.9IpJEn ---
+--- drain #3 (ack through the annotated row) ---
+[rc=0]
+PASS: acknowledging the annotated row succeeded
+PASS: annotated row consumed by its own boundary
+--- queue after ack: 0 bytes ---
+
+########## CASE 2: stale row: lane cleaned up (inbox dir gone) -> annotated, left durable
+1796936025	1	stale	sess:fm-gone	stale: sess:fm-gone (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-live-root.hf2i7D/c2.CBiAKJ/state/gone.inbox/003.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 003.msg and its inbox are gone - the lane was cleaned up]
+[rc=0]
+PASS: cleaned-up lane's row annotated
+PASS: row left durable
+
+########## CASE 3: stale row: record no longer pending while its inbox remains -> annotated
+1796936026	1	stale	sess:fm-t2	stale: sess:fm-t2 (unread firstmate instruction: /tmp/fm-live-root.hf2i7D/c3.AUmQEu/state/t2.inbox/001.msg still unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 001.msg is no longer pending in its inbox]
+[rc=0]
+PASS: absent-record annotation emitted
+
+########## CASE 4: home path with a space (inbox-first busy shape): pending NOT annotated resolved, acknowledged IS
+--- drain #1 pending, state dir = /tmp/fm-live-root.hf2i7D/spaced home dir/state ---
+1796936026	1	stale	sess:fm-t1	stale: sess:fm-t1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/spaced home dir/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.hf2i7D/spaced home dir/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+[rc=0]
+PASS: spaced home, pending record: no resolved annotation
+--- drain #2 acknowledged ---
+1796936026	1	stale	sess:fm-t1	stale: sess:fm-t1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/spaced home dir/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.hf2i7D/spaced home dir/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+[rc=0]
+PASS: spaced home, acknowledged record: annotated
+
+########## CASE 5: stale rows naming the inbox directory before the record (busy/ring/retry reasons) are reconciled
+--- drain #1 pending (3 inbox-first rows) ---
+1796936026	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+1796936026	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.ring-state cannot be written while /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory)
+1796936026	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory)
+[rc=0]
+PASS: inbox-first rows, pending record: no resolved annotation
+--- drain #2 acknowledged ---
+1796936026	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.busy-state cannot be written while /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1796936026	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.ring-state cannot be written while /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1796936026	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-live-root.hf2i7D/c5.ueNlRO/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+[rc=0]
+--- resolved annotations on 3 inbox-first rows: 3 ---
+PASS: all 3 inbox-first shapes reconciled
+
+########## CASE 6: adversarial scope: a non-stale (check) row naming an acknowledged record is NOT annotated, and a stale row naming no record is unchanged
+1796936027	1	check	sess:fm-check	check: sess:fm-check (steering-inbox audit: /tmp/fm-live-root.hf2i7D/c6.3B326O/state/t1.inbox/005.msg already acknowledged; nothing to do)
+1796936027	2	stale	sess:fm-norec	stale: sess:fm-norec (unread firstmate instruction: worker pane went idle with a steer pending; inspect the worker)
+[rc=0]
+PASS: check row still presented
+PASS: recordless stale row still presented
+PASS: no annotation outside the stale-with-record scope
+
+########## CASE 7: repeated drains: exactly one resolved annotation, stored row byte-identical to what the producer queued
+--- drain #1 ---
+1796936027	1	stale	sess:fm-t7	stale: sess:fm-t7 (unread firstmate instruction: /tmp/fm-live-root.hf2i7D/c7.hgkEuL/state/t1.inbox/007.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 007.msg was acknowledged before this row was read]
+[rc=0]
+PASS: first presentation carries exactly one annotation
+--- drain #2 (same row re-presented) ---
+1796936027	1	stale	sess:fm-t7	stale: sess:fm-t7 (unread firstmate instruction: /tmp/fm-live-root.hf2i7D/c7.hgkEuL/state/t1.inbox/007.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 007.msg was acknowledged before this row was read]
+[rc=0]
+PASS: re-presentation still carries exactly one annotation (not stacked)
+PASS: durable queue row unchanged by presentation
+PASS: no annotation persisted in .wake-queue
+
+===== 7 cases driven, 0 failed assertions =====

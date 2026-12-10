@@ -1,0 +1,3 @@
+$ same four tests against base commit 8f57461c bin/ (regression reproduction)
+not ok - an acknowledged record's frozen row was not annotated as resolved
+[exit=1]

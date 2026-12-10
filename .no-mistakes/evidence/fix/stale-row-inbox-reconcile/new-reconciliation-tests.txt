@@ -1,0 +1,7 @@
+$ bash tests/fm-wake-queue.test.sh (four new reconciliation tests, extracted from the suite)
+ok - wake queue: an acknowledged record's stale row is annotated and still acknowledged
+ok - wake queue: a cleaned-up lane's stale row is annotated and left durable
+ok - wake queue: a home path with spaces still reconciles its stale rows correctly
+ok - wake queue: stale rows naming the inbox before the record are reconciled
+ALL FOUR NEW TESTS PASSED
+[exit=0]
