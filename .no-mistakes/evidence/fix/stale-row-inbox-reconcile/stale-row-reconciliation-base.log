@@ -1,0 +1,60 @@
+# Pre-change (base 35a1b8e6) same scenarios: no annotation ever appears, including the acknowledged cases
+
+===== S1 pending record: stale row must NOT be annotated resolved =====
+drain exit: 0
+--- presented rows ---
+1797294069	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/s1-pending/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- resolved markers: 0 (want 0) ---
+--- record still on disk: yes ---
+
+===== S2 acknowledged record: stale row annotated, still durable, still acknowledgeable =====
+drain exit: 0
+--- presented rows ---
+1797294069	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/s1-pending/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- queue still non-empty: yes ---
+--- ack boundary: seq=1 gen=4029391.1797294069.m3z2YW ---
+drain exit: 0
+--- queue empty after ack: yes ---
+
+===== S3 record removed, inbox remains: no-longer-pending annotation =====
+drain exit: 0
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/s3-removed/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+
+===== S4 inbox gone: lane-cleaned-up annotation =====
+drain exit: 0
+1797294070	1	stale	sess:fm-gone	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/s4-gone/state/gone.inbox/003.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- queue still non-empty: yes ---
+
+===== S5 home path containing spaces: both directions =====
+drain exit: 0
+--- pending: resolved markers 0 (want 0) ---
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/spaced home dir/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+drain exit: 0
+--- acknowledged: resolved markers 0 (want 1) ---
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/spaced home dir/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+
+===== S6 stale reasons naming the inbox directory before the record =====
+drain exit: 0
+--- pending: resolved markers 0 (want 0) ---
+drain exit: 0
+--- acknowledged: resolved markers 0 (want 3) ---
+
+===== S7 unsearchable inbox (drained as uid 65534): no resolved marker =====
+drain exit: 0
+--- unsearchable: resolved markers 0 (want 0) ---
+1797294071	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/s7-unsearchable/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- record still on disk: yes ---
+--- searchable again: resolved markers 1 (want 1) ---
+
+===== S8 rows naming no inbox record are presented unchanged =====
+drain exit: 0
+1797294071	1	stale	sess:fm-nr	stale: sess:fm-nr (pane went idle with no steering record pending)
+1797294071	2	signal	task.status	signal: task 7 landed
+--- resolved markers 0 (want 0) ---
+
+===== S9 another home's identically-shaped inbox is not reconciled =====
+drain exit: 0
+--- resolved markers 0 (want 0: record lives outside this home) ---
+1797294072	1	stale	sess:fm-x	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.4UE4Js/other-home/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+
+===== done =====

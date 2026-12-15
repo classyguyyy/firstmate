@@ -1,0 +1,6 @@
+# Repro of the forbidden direction at commit 9cdcb7a7 (annotation without the search-permission guards):
+# inbox chmod 000, record still on disk, drained as uid 65534 -> row annotated as resolved
+drain exit: 0
+record still pending on disk: yes
+--- presented row (commit 9cdcb7a7, before the search guards) ---
+1797294072	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.EduzUb/s7-unsearchable/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg is no longer pending in its inbox]

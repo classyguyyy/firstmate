@@ -1,0 +1,64 @@
+# Product drive: bin/fm-wake-drain.sh stale-row reconciliation (HEAD ec8fbe60)
+# Each scenario: disposable state dir, real drain CLI, presented rows are the product output.
+
+===== S1 pending record: stale row must NOT be annotated resolved =====
+drain exit: 0
+--- presented rows ---
+1797294069	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/s1-pending/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- resolved markers: 0 (want 0) ---
+--- record still on disk: yes ---
+
+===== S2 acknowledged record: stale row annotated, still durable, still acknowledgeable =====
+drain exit: 0
+--- presented rows ---
+1797294069	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/s1-pending/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+--- queue still non-empty: yes ---
+--- ack boundary: seq=1 gen=4029390.1797294069.0dhFRY ---
+drain exit: 0
+--- queue empty after ack: yes ---
+
+===== S3 record removed, inbox remains: no-longer-pending annotation =====
+drain exit: 0
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/s3-removed/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg is no longer pending in its inbox]
+
+===== S4 inbox gone: lane-cleaned-up annotation =====
+drain exit: 0
+1797294070	1	stale	sess:fm-gone	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/s4-gone/state/gone.inbox/003.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 003.msg and its inbox are gone - the lane was cleaned up]
+--- queue still non-empty: yes ---
+
+===== S5 home path containing spaces: both directions =====
+drain exit: 0
+--- pending: resolved markers 0 (want 0) ---
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/spaced home dir/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+drain exit: 0
+--- acknowledged: resolved markers 1 (want 1) ---
+1797294070	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/spaced home dir/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+
+===== S6 stale reasons naming the inbox directory before the record =====
+drain exit: 0
+--- pending: resolved markers 0 (want 0) ---
+drain exit: 0
+--- acknowledged: resolved markers 3 (want 3) ---
+1797294071	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/.busy-state cannot be written while /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1797294071	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/.ring-state cannot be written while /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1797294071	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-manual.WchsWq/s6-inbox-first/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+
+===== S7 unsearchable inbox (drained as uid 65534): no resolved marker =====
+drain exit: 0
+--- unsearchable: resolved markers 0 (want 0) ---
+1797294071	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/s7-unsearchable/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+--- record still on disk: yes ---
+--- searchable again: resolved markers 1 (want 1) ---
+
+===== S8 rows naming no inbox record are presented unchanged =====
+drain exit: 0
+1797294071	1	stale	sess:fm-nr	stale: sess:fm-nr (pane went idle with no steering record pending)
+1797294071	2	signal	task.status	signal: task 7 landed
+--- resolved markers 0 (want 0) ---
+
+===== S9 another home's identically-shaped inbox is not reconciled =====
+drain exit: 0
+--- resolved markers 0 (want 0: record lives outside this home) ---
+1797294072	1	stale	sess:fm-x	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-manual.WchsWq/other-home/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+
+===== done =====
