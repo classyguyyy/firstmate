@@ -1,0 +1,56 @@
+
+===== S1  a stale row naming a STILL PENDING record is presented unchanged
+1797310318	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-lab.SUrB7T/s1/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker)
+PASS  row is presented with its unhandled payload
+PASS  no resolved annotation on a still-pending instruction
+PASS  the record still exists in the inbox
+
+===== S2  a stale row whose record was ACKNOWLEDGED is annotated at presentation and stays acknowledgeable
+1797310318	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-lab.SUrB7T/s1/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 2120344.1797310318.1sC1vN
+PASS  row is annotated with the acknowledged verdict
+PASS  the annotated row is NOT dropped from the durable queue
+PASS  acknowledging through the annotated row consumes it
+
+===== S3  a stale row whose inbox directory is gone is annotated as a cleaned-up lane
+1797310319	1	stale	sess:fm-gone	stale: sess:fm-gone (unread firstmate instruction: /tmp/fm-lab.SUrB7T/s3/state/gone.inbox/003.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 003.msg and its inbox are gone - the lane was cleaned up]
+PASS  row is annotated as a cleaned-up lane
+PASS  the cleaned-up lane's row stays durable
+
+===== S4  a home directory path containing spaces: pending stays pending, acknowledged reconciles
+1797310319	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/my home dir/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker)
+PASS  spaced home: the still-pending record's row is presented
+PASS  spaced home: a still-pending instruction is never annotated resolved
+1797310319	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/my home dir/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+PASS  spaced home: the acknowledged record's row is annotated resolved
+
+===== S4b oracle: the pre-fix drain on the same spaced-home fixture
+1797310319	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/my home dir2/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 002.msg and its inbox are gone - the lane was cleaned up]
+PASS  pre-fix drain wrongly reports the pending instruction as resolved
+
+===== S5  rows that name the inbox directory before the record are reconciled too
+1797310320	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.busy-state cannot be written while /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory)
+1797310320	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.ring-state cannot be written while /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory)
+1797310320	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory)
+PASS  inbox-first rows: no resolved annotation while the record is pending
+1797310320	1	stale	sess:fm-first-1	stale: sess:fm-first-1 (steering-inbox busy bookkeeping unwritable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.busy-state cannot be written while /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg stays unhandled; inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1797310320	2	stale	sess:fm-first-2	stale: sess:fm-first-2 (steering-inbox ladder bookkeeping unwritable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.ring-state cannot be written while /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg stays unhandled; the doorbell cannot advance toward escalation - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+1797310320	3	stale	sess:fm-first-3	stale: sess:fm-first-3 (steering-inbox retry mark unremovable: /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/.retry-ring cannot be removed, so /tmp/fm-lab.SUrB7T/s5/state/t1.inbox/002.msg would ring on every poll - inspect the inbox directory) [resolved: 002.msg was acknowledged before this row was read]
+PASS  inbox-first rows: all three shapes reconcile once acknowledged
+
+===== S6  adversarial: an inbox that lost search permission is not evidence of removal
+1797310320	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/s6/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker)
+WAKE_ACK_REQUIRED: after handling completes run bin/fm-wake-drain.sh --ack-through 1 --recovery-generation 2123984.1797310320.S1baTG
+PASS  unprivileged drain exits cleanly on an unsearchable inbox
+PASS  the row is still presented
+PASS  a failed directory search is NOT reported as a confirmed removal
+PASS  the still-pending record survives
+1797310320	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/s6/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 002.msg was acknowledged before this row was read]
+PASS  the same row reconciles once the inbox is searchable again
+
+===== S7  rows naming no inbox record are presented unchanged
+1797310321	1	signal	task.status	signal: task fm-t9 moved to working
+PASS  a non-stale row is presented verbatim with no reconciliation
+PASS  a non-stale row carries no resolved annotation
+
+===== FAILURES: 0

@@ -1,0 +1,26 @@
+### Part 1: each new regression test must FAIL on the pre-fix drain
+
+===== spaces guard rejects the whole-path-regex drain  (drain=7fea0b44^, test=test_drain_reconciles_stale_rows_in_a_home_path_with_spaces)
+not ok - a still-pending instruction in a home path with a space was annotated as resolved
+RESULT: failed
+
+===== inbox-first reconciliation rejects the first-mention-only drain  (drain=988897f0^, test=test_drain_reconciles_stale_rows_naming_the_inbox_before_the_record)
+not ok - stale rows naming their inbox directory before the record were not reconciled (got 0 of 3)
+RESULT: failed
+
+===== search-permission guard rejects the pre-guard drain  (drain=91c4836a, test=test_drain_leaves_a_stale_row_unresolved_when_its_inbox_is_unsearchable)
+not ok - a failed inbox search was reported as a confirmed removal: 1797310633	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: stuck-busy after 2 consecutive busy-deferred due doorbells; /tmp/fm-wake-tests.JzHKNU/stale-row-unsearchable-inbox/state/t1.inbox/002.msg stays unhandled and no doorbell was typed; inspect the worker) [resolved: 002.msg is no longer pending in its inbox]
+RESULT: failed
+
+===== control: the same tests pass on the change under test  (drain=HEAD, test=test_drain_reconciles_stale_rows_in_a_home_path_with_spaces)
+ok - wake queue: a home path with spaces still reconciles its stale rows correctly
+RESULT: passed
+
+### Part 2: an unprivileged drain whose fixture is unreachable is a skip, not a failure
+private temp root /tmp/fm-private.BavXPa mode 700; uid 65534 traversal: denied (expected)
+
+--- with the change under test (probe checks traversal):
+ok - wake queue: unsearchable-inbox guard NOT verified here (no unprivileged drain available to uid 0)
+
+--- with the pre-fix probe (4e1f3a86's suite helper):
+not ok - drain failed on an unsearchable inbox: env: ‘/tmp/fm-private.BavXPa/fm-wake-tests.Ytt2xU/unprivileged-bin/fm-wake-drain.sh’: Permission denied

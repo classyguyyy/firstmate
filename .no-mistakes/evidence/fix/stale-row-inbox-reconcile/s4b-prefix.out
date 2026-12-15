@@ -1,0 +1,1 @@
+1797310319	1	stale	sess:fm-t1	stale: sess:fm-t1 (unread firstmate instruction: /tmp/fm-lab.SUrB7T/my home dir2/state/t1.inbox/002.msg stays unhandled after 2 doorbell delivery attempts with an idle pane; inspect the worker) [resolved: 002.msg and its inbox are gone - the lane was cleaned up]
